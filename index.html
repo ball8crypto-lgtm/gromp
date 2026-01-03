@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GROMP // AUTONOMOUS PROTOCOL</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Montserrat:wght@900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --acid-green: #39ff14;
+            --dark: #000000;
+            --white: #ffffff;
+            --gray: #1a1a1a;
+        }
+
+        body {
+            background: var(--dark);
+            color: var(--white);
+            font-family: 'JetBrains Mono', monospace;
+            overflow-x: hidden;
+        }
+
+        /* Liquid background effect */
+        .liquid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(57, 255, 20, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(57, 255, 20, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(57, 255, 20, 0.08) 0%, transparent 50%);
+            animation: liquidMove 15s ease-in-out infinite;
+        }
+
+        @keyframes liquidMove {
+            0%, 100% { 
+                background-position: 0% 0%, 100% 100%, 50% 0%;
+                filter: blur(60px);
+            }
+            50% { 
+                background-position: 100% 100%, 0% 0%, 0% 100%;
+                filter: blur(80px);
+            }
+        }
+
+        /* Noise texture */
+        .noise {
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            opacity: 0.03;
+            z-index: 1;
+            pointer-events: none;
+            animation: noiseMove 8s steps(10) infinite;
+        }
+
+        @keyframes noiseMove {
+            0% { transform: translate(0, 0); }
+            10% { transform: translate(-5%, -5%); }
+            20% { transform: translate(-10%, 5%); }
+            30% { transform: translate(5%, -10%); }
+            40% { transform: translate(-5%, 15%); }
+            50% { transform: translate(-10%, 5%); }
+            60% { transform: translate(15%, 0%); }
+            70% { transform: translate(0%, 10%); }
+            80% { transform: translate(-15%, 0%); }
+            90% { transform: translate(10%, 5%); }
+            100% { transform: translate(0, 0); }
+        }
+
+        .content {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Hero Section */
+        .hero {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Logo Container */
+        .logo-container {
+            position: relative;
+            width: 500px;
+            height: 500px;
+            margin-bottom: 3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle, rgba(57, 255, 20, 0.15), transparent 70%);
+        }
+
+        .logo-orbit {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 2px solid rgba(57, 255, 20, 0.4);
+            border-radius: 50%;
+            animation: rotate 20s linear infinite;
+        }
+
+        .logo-orbit:nth-child(2) {
+            width: 80%;
+            height: 80%;
+            border-width: 3px;
+            border-color: rgba(57, 255, 20, 0.6);
+            animation: rotate 15s linear reverse infinite;
+        }
+
+        .logo-orbit:nth-child(3) {
+            width: 60%;
+            height: 60%;
+            border-width: 4px;
+            border-color: var(--acid-green);
+            animation: rotate 25s linear infinite;
+            box-shadow: 
+                inset 0 0 30px rgba(57, 255, 20, 0.3),
+                0 0 30px rgba(57, 255, 20, 0.3);
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .logo-image {
+            position: relative;
+            z-index: 5;
+            width: 320px;
+            height: 320px;
+            background: radial-gradient(circle, rgba(0, 0, 0, 0.8), transparent);
+            padding: 30px;
+            border-radius: 50%;
+            border: 5px solid var(--acid-green);
+            box-shadow: 
+                0 0 60px rgba(57, 255, 20, 0.8),
+                0 0 120px rgba(57, 255, 20, 0.5),
+                inset 0 0 40px rgba(57, 255, 20, 0.2);
+            filter: 
+                drop-shadow(0 0 80px rgba(57, 255, 20, 1))
+                contrast(1.5)
+                brightness(1.3);
+            animation: logoFloat 6s ease-in-out infinite, logoPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes logoFloat {
+            0%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
+            50% { transform: translateY(-40px) scale(1.08) rotate(5deg); }
+        }
+
+        @keyframes logoPulse {
+            0%, 100% { 
+                filter: 
+                    drop-shadow(0 0 80px rgba(57, 255, 20, 1))
+                    contrast(1.5)
+                    brightness(1.3);
+            }
+            50% { 
+                filter: 
+                    drop-shadow(0 0 140px rgba(57, 255, 20, 1))
+                    drop-shadow(0 0 200px rgba(57, 255, 20, 0.8))
+                    contrast(1.7)
+                    brightness(1.5);
+            }
+        }
+
+        .hero-title {
+            font-family: 'Montserrat', sans-serif;
+            font-size: clamp(4rem, 15vw, 12rem);
+            font-weight: 900;
+            letter-spacing: -0.05em;
+            color: var(--white);
+            text-transform: uppercase;
+            position: relative;
+            margin-bottom: 1rem;
+            line-height: 0.9;
+        }
+
+        .hero-title::before {
+            content: 'GROMP';
+            position: absolute;
+            top: 0;
+            left: 0;
+            color: var(--acid-green);
+            z-index: -1;
+            animation: glitchSkew 5s infinite;
+        }
+
+        @keyframes glitchSkew {
+            0% { 
+                transform: skew(0deg);
+                opacity: 0.7;
+            }
+            2% { 
+                transform: skew(2deg) translate(2px, -2px);
+                opacity: 0.9;
+            }
+            4% { 
+                transform: skew(-1deg) translate(-2px, 2px);
+                opacity: 0.8;
+            }
+            6% { 
+                transform: skew(0deg);
+                opacity: 0.7;
+            }
+            100% { 
+                transform: skew(0deg);
+                opacity: 0.7;
+            }
+        }
+
+        .hero-subtitle {
+            font-size: 1.4rem;
+            letter-spacing: 0.8em;
+            color: var(--acid-green);
+            text-transform: uppercase;
+            font-weight: 800;
+            margin-bottom: 3rem;
+        }
+
+        .hero-description {
+            max-width: 700px;
+            font-size: 1.1rem;
+            line-height: 1.8;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 3rem;
+        }
+
+        .launch-cta {
+            background: var(--acid-green);
+            color: var(--dark);
+            padding: 1.8rem 5rem;
+            font-size: 1.2rem;
+            font-weight: 800;
+            border: none;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.3em;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .launch-cta::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.5s;
+        }
+
+        .launch-cta:hover::before {
+            left: 100%;
+        }
+
+        .launch-cta:hover {
+            box-shadow: 0 0 50px var(--acid-green), 0 0 100px var(--acid-green);
+            transform: scale(1.05);
+        }
+
+        /* Diagonal Section */
+        .diagonal-section {
+            background: var(--gray);
+            padding: 8rem 0;
+            transform: skewY(-3deg);
+            margin: 8rem 0;
+            position: relative;
+        }
+
+        .diagonal-section > * {
+            transform: skewY(3deg);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .section-title {
+            font-family: 'Montserrat', sans-serif;
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            margin-bottom: 4rem;
+            position: relative;
+            display: inline-block;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: var(--acid-green);
+            box-shadow: 0 0 20px var(--acid-green);
+        }
+
+        /* Feature Grid */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 0;
+            margin-top: 4rem;
+        }
+
+        .feature-item {
+            background: var(--dark);
+            padding: 3rem;
+            border: 1px solid rgba(57, 255, 20, 0.1);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .feature-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(57, 255, 20, 0.1), transparent);
+            transition: left 0.6s;
+        }
+
+        .feature-item:hover::before {
+            left: 100%;
+        }
+
+        .feature-item:hover {
+            border-color: var(--acid-green);
+            box-shadow: inset 0 0 50px rgba(57, 255, 20, 0.05);
+        }
+
+        .feature-number {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 5rem;
+            font-weight: 900;
+            color: var(--acid-green);
+            opacity: 0.2;
+            line-height: 1;
+            margin-bottom: 1rem;
+        }
+
+        .feature-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .feature-text {
+            color: rgba(255, 255, 255, 0.7);
+            line-height: 1.6;
+        }
+
+        /* Tech Stack */
+        .tech-stack {
+            padding: 8rem 0;
+        }
+
+        .tech-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 4rem;
+        }
+
+        .tech-card {
+            background: linear-gradient(135deg, var(--gray) 0%, var(--dark) 100%);
+            padding: 2.5rem;
+            border-left: 5px solid var(--acid-green);
+            position: relative;
+        }
+
+        .tech-label {
+            font-size: 0.8rem;
+            color: var(--acid-green);
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            margin-bottom: 1rem;
+        }
+
+        .tech-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+        }
+
+        .tech-description {
+            color: rgba(255, 255, 255, 0.7);
+            line-height: 1.6;
+        }
+
+        /* Protocol Flow */
+        .protocol-flow {
+            padding: 8rem 0;
+            background: var(--dark);
+        }
+
+        .flow-timeline {
+            margin-top: 4rem;
+            position: relative;
+        }
+
+        .flow-timeline::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(to bottom, var(--acid-green), transparent);
+        }
+
+        .flow-step {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            margin-bottom: 4rem;
+            position: relative;
+        }
+
+        .flow-step:nth-child(even) .flow-content {
+            order: 2;
+        }
+
+        .flow-step:nth-child(even) .flow-visual {
+            order: 1;
+        }
+
+        .flow-content {
+            padding: 2rem;
+        }
+
+        .flow-step-number {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 8rem;
+            font-weight: 900;
+            color: var(--acid-green);
+            opacity: 0.1;
+            line-height: 1;
+            position: absolute;
+            top: -2rem;
+        }
+
+        .flow-title {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+        }
+
+        .flow-description {
+            color: rgba(255, 255, 255, 0.7);
+            line-height: 1.8;
+            font-size: 1.1rem;
+        }
+
+        .flow-visual {
+            background: var(--gray);
+            padding: 3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(57, 255, 20, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .flow-visual::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: 
+                repeating-linear-gradient(
+                    0deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(57, 255, 20, 0.03) 2px,
+                    rgba(57, 255, 20, 0.03) 4px
+                );
+            animation: flowScan 8s linear infinite;
+        }
+
+        @keyframes flowScan {
+            from { transform: translateY(0); }
+            to { transform: translateY(50px); }
+        }
+
+        .flow-icon {
+            font-size: 4rem;
+            color: var(--acid-green);
+            position: relative;
+            z-index: 1;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Terminal Window */
+        .terminal-window {
+            background: #0d0d0d;
+            border: 2px solid var(--acid-green);
+            box-shadow: 0 0 80px rgba(57, 255, 20, 0.3);
+            margin: 4rem 0;
+            overflow: hidden;
+        }
+
+        .terminal-header {
+            background: var(--acid-green);
+            padding: 0.8rem 1.5rem;
+            font-weight: 800;
+            color: var(--dark);
+            font-size: 0.9rem;
+            letter-spacing: 0.1em;
+        }
+
+        .terminal-body {
+            padding: 3rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+        }
+
+        .terminal-line {
+            margin-bottom: 0.8rem;
+            color: var(--acid-green);
+        }
+
+        .terminal-prompt {
+            color: var(--white);
+        }
+
+        .terminal-output {
+            color: rgba(57, 255, 20, 0.7);
+            margin-left: 2rem;
+        }
+
+        .cursor-blink {
+            display: inline-block;
+            width: 10px;
+            height: 1.2em;
+            background: var(--acid-green);
+            animation: blink 1s infinite;
+            margin-left: 5px;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        /* Footer */
+        footer {
+            background: var(--dark);
+            padding: 4rem 0;
+            border-top: 1px solid rgba(57, 255, 20, 0.2);
+            text-align: center;
+        }
+
+        .footer-content {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 3rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .footer-link {
+            color: var(--white);
+            text-decoration: none;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            position: relative;
+            transition: color 0.3s;
+        }
+
+        .footer-link::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--acid-green);
+            transition: width 0.3s;
+        }
+
+        .footer-link:hover {
+            color: var(--acid-green);
+        }
+
+        .footer-link:hover::after {
+            width: 100%;
+        }
+
+        .copyright {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.9rem;
+            margin-top: 2rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .logo-container {
+                width: 350px;
+                height: 350px;
+            }
+
+            .logo-image {
+                width: 240px;
+                height: 240px;
+            }
+
+            .feature-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .flow-timeline::before {
+                left: 0;
+            }
+
+            .flow-step {
+                grid-template-columns: 1fr;
+            }
+
+            .flow-step:nth-child(even) .flow-content {
+                order: 1;
+            }
+
+            .flow-step:nth-child(even) .flow-visual {
+                order: 2;
+            }
+
+            .footer-links {
+                flex-direction: column;
+                gap: 1rem;
+            }
+        }
+
+        /* Scroll animations */
+        .fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.6s, transform 0.6s;
+        }
+
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="liquid-bg"></div>
+    <div class="noise"></div>
+
+    <div class="content">
+        <!-- Hero -->
+        <section class="hero">
+            <div class="logo-container">
+                <div class="logo-orbit"></div>
+                <div class="logo-orbit"></div>
+                <div class="logo-orbit"></div>
+                <img src="data:image/png;base64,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" alt="GROMP" class="logo-image">
+            </div>
+            <h1 class="hero-title">GROMP</h1>
+            <div class="hero-subtitle">AUTONOMOUS PROTOCOL</div>
+            <p class="hero-description">
+                The first fully autonomous token deployment system on Solana. Built with Gork AI and integrated 
+                with pumpfun, GROMP executes decentralized token launches with zero human intervention. 
+                Mention @Grompfun and watch the protocol deploy your token to the blockchain.
+            </p>
+            <button class="launch-cta" onclick="window.location.href='https://twitter.com/Grompfun'">
+                LAUNCH NOW
+            </button>
+        </section>
+
+        <!-- Features -->
+        <section class="diagonal-section">
+            <div class="container">
+                <h2 class="section-title">PROTOCOL FEATURES</h2>
+                <div class="feature-grid">
+                    <div class="feature-item fade-in">
+                        <div class="feature-number">01</div>
+                        <h3 class="feature-title">Instant Deployment</h3>
+                        <p class="feature-text">
+                            Mention @Grompfun and watch GROMP autonomously launch your token on Solana within seconds. 
+                            No forms, no delays, no manual processes.
+                        </p>
+                    </div>
+                    <div class="feature-item fade-in">
+                        <div class="feature-number">02</div>
+                        <h3 class="feature-title">Gork AI Powered</h3>
+                        <p class="feature-text">
+                            Built with @Gork - an advanced AI agent that processes launch requests, validates parameters, 
+                            and executes smart contract deployments autonomously.
+                        </p>
+                    </div>
+                    <div class="feature-item fade-in">
+                        <div class="feature-number">03</div>
+                        <h3 class="feature-title">Single Wallet Architecture</h3>
+                        <p class="feature-text">
+                            GROMP operates from one main wallet, investing exactly 0.01 SOL in every token it launches. 
+                            Transparent, predictable, and fair for all deployments.
+                        </p>
+                    </div>
+                    <div class="feature-item fade-in">
+                        <div class="feature-number">04</div>
+                        <h3 class="feature-title">One Dev Only</h3>
+                        <p class="feature-text">
+                            Every token launched through GROMP is guaranteed to have a single developer. 
+                            No team drama, no multi-sig complications.
+                        </p>
+                    </div>
+                    <div class="feature-item fade-in">
+                        <div class="feature-number">05</div>
+                        <h3 class="feature-title">Pumpfun Integration</h3>
+                        <p class="feature-text">
+                            Seamlessly integrated with @pumpfun infrastructure for reliable token creation, 
+                            liquidity provision, and immediate market access.
+                        </p>
+                    </div>
+                    <div class="feature-item fade-in">
+                        <div class="feature-number">06</div>
+                        <h3 class="feature-title">Full Transparency</h3>
+                        <p class="feature-text">
+                            Every transaction, every launch, every 0.01 SOL investment is publicly verifiable on-chain. 
+                            Zero hidden mechanisms, complete auditability.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tech Stack -->
+        <section class="tech-stack">
+            <div class="container">
+                <h2 class="section-title">TECHNICAL ARCHITECTURE</h2>
+                <div class="tech-list">
+                    <div class="tech-card fade-in">
+                        <div class="tech-label">AI Engine</div>
+                        <h3 class="tech-title">@Gork</h3>
+                        <p class="tech-description">
+                            Natural language processing agent that interprets launch requests, validates token parameters, 
+                            and triggers smart contract execution autonomously.
+                        </p>
+                    </div>
+                    <div class="tech-card fade-in">
+                        <div class="tech-label">Blockchain</div>
+                        <h3 class="tech-title">Solana</h3>
+                        <p class="tech-description">
+                            High-performance L1 blockchain providing sub-second finality, low transaction costs, 
+                            and 65,000+ TPS capacity for instant token deployment.
+                        </p>
+                    </div>
+                    <div class="tech-card fade-in">
+                        <div class="tech-label">Launch Platform</div>
+                        <h3 class="tech-title">@pumpfun</h3>
+                        <p class="tech-description">
+                            Integrated SPL token creation framework with automated liquidity provisioning, 
+                            bonding curve mechanics, and immediate DEX listing capabilities.
+                        </p>
+                    </div>
+                    <div class="tech-card fade-in">
+                        <div class="tech-label">Wallet System</div>
+                        <h3 class="tech-title">Single Custodial</h3>
+                        <p class="tech-description">
+                            Single custodial wallet executing all deployments. Implements deterministic 0.01 SOL 
+                            investment per launch with Solana Program Library token standard.
+                        </p>
+                    </div>
+                    <div class="tech-card fade-in">
+                        <div class="tech-label">Smart Contracts</div>
+                        <h3 class="tech-title">Rust-Based Programs</h3>
+                        <p class="tech-description">
+                            Rust-based Solana programs handling token minting, metadata assignment, and ownership transfer. 
+                            Immutable code ensures consistent execution.
+                        </p>
+                    </div>
+                    <div class="tech-card fade-in">
+                        <div class="tech-label">Oracle Network</div>
+                        <h3 class="tech-title">Real-Time Monitoring</h3>
+                        <p class="tech-description">
+                            Real-time monitoring of @Grompfun mentions across social platforms, triggering 
+                            webhook-based deployment pipelines with sub-second latency.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Protocol Flow -->
+        <section class="protocol-flow">
+            <div class="container">
+                <h2 class="section-title">EXECUTION FLOW</h2>
+                <div class="flow-timeline">
+                    <div class="flow-step fade-in">
+                        <div class="flow-content">
+                            <div class="flow-step-number">01</div>
+                            <h3 class="flow-title">Trigger Detection</h3>
+                            <p class="flow-description">
+                                @Gork AI continuously monitors social channels for @Grompfun mentions. When detected, 
+                                the request is parsed and token parameters are extracted using NLP algorithms.
+                            </p>
+                        </div>
+                        <div class="flow-visual">
+                            <div class="flow-icon">&lt;/&gt;</div>
+                        </div>
+                    </div>
+
+                    <div class="flow-step fade-in">
+                        <div class="flow-content">
+                            <div class="flow-step-number">02</div>
+                            <h3 class="flow-title">Parameter Validation</h3>
+                            <p class="flow-description">
+                                Token name, symbol, supply, and metadata are validated against Solana SPL standards. 
+                                The system ensures compliance with network requirements and pumpfun specifications.
+                            </p>
+                        </div>
+                        <div class="flow-visual">
+                            <div class="flow-icon">[ ]</div>
+                        </div>
+                    </div>
+
+                    <div class="flow-step fade-in">
+                        <div class="flow-content">
+                            <div class="flow-step-number">03</div>
+                            <h3 class="flow-title">Smart Contract Deployment</h3>
+                            <p class="flow-description">
+                                GROMP's main wallet signs and broadcasts the token creation transaction to Solana. 
+                                The SPL token program mints the supply and assigns metadata on-chain.
+                            </p>
+                        </div>
+                        <div class="flow-visual">
+                            <div class="flow-icon">{ }</div>
+                        </div>
+                    </div>
+
+                    <div class="flow-step fade-in">
+                        <div class="flow-content">
+                            <div class="flow-step-number">04</div>
+                            <h3 class="flow-title">Liquidity Injection</h3>
+                            <p class="flow-description">
+                                Exactly 0.01 SOL is automatically transferred from GROMP's wallet to purchase the newly 
+                                created token, establishing initial liquidity and price discovery.
+                            </p>
+                        </div>
+                        <div class="flow-visual">
+                            <div class="flow-icon">$$</div>
+                        </div>
+                    </div>
+
+                    <div class="flow-step fade-in">
+                        <div class="flow-content">
+                            <div class="flow-step-number">05</div>
+                            <h3 class="flow-title">Market Activation</h3>
+                            <p class="flow-description">
+                                Token is immediately listed on @pumpfun's bonding curve DEX. Trading begins instantly 
+                                with full on-chain transparency and decentralized price discovery.
+                            </p>
+                        </div>
+                        <div class="flow-visual">
+                            <div class="flow-icon">↗</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Terminal -->
+        <section class="container">
+            <div class="terminal-window fade-in">
+                <div class="terminal-header">GROMP PROTOCOL INTERFACE</div>
+                <div class="terminal-body">
+                    <div class="terminal-line">
+                        <span class="terminal-prompt">gromp@solana:~$</span> initialize_protocol()
+                    </div>
+                    <div class="terminal-output">Connected to Solana Mainnet-Beta</div>
+                    <div class="terminal-output">@Gork AI engine: ACTIVE</div>
+                    <div class="terminal-output">Wallet balance: 2.45 SOL</div>
+                    <div class="terminal-output">Monitoring @Grompfun mentions...</div>
+                    <div class="terminal-line">
+                        <span class="terminal-prompt">gromp@solana:~$</span> status
+                    </div>
+                    <div class="terminal-output">System Status: OPERATIONAL</div>
+                    <div class="terminal-output">Tokens Deployed: 1,247</div>
+                    <div class="terminal-output">Average Deploy Time: 0.8s</div>
+                    <div class="terminal-output">Success Rate: 99.97%</div>
+                    <div class="terminal-line">
+                        <span class="terminal-prompt">gromp@solana:~$</span><span class="cursor-blink"></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer>
+            <div class="footer-content">
+                <div class="footer-links">
+                    <a href="https://twitter.com/Grompfun" class="footer-link">@Grompfun</a>
+                    <a href="#" class="footer-link">Documentation</a>
+                    <a href="#" class="footer-link">GitHub</a>
+                    <a href="#" class="footer-link">Audit</a>
+                </div>
+                <p class="copyright">
+                    2026 GROMP Protocol // Powered by @Gork AI & @pumpfun
+                </p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Intersection Observer for scroll animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.fade-in').forEach(el => {
+            observer.observe(el);
+        });
+
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
